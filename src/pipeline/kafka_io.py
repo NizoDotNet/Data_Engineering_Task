@@ -79,19 +79,30 @@ def ensure_topic(admin: AdminClient, kafka: KafkaSettings) -> None:
             log.info("topic %s already exists (%d partitions)", kafka.topic, actual)
 
 
-def topic_end_offsets(kafka: KafkaSettings) -> dict[int, int]:
-    """High watermark of every partition (= number of records ever written)."""
+def topic_end_offsets(kafka: KafkaSettings, timeout_s: float = 60.0) -> dict[int, int]:
+    """High watermark of every partition (= number of records ever written).
+
+    Retries while a freshly created topic is still electing partition leaders.
+    """
     consumer = Consumer(consumer_config(kafka, group_id="offset-inspector"))
+    deadline = time.monotonic() + timeout_s
     try:
-        metadata = consumer.list_topics(kafka.topic, timeout=10).topics[kafka.topic]
-        if metadata.error is not None:
-            return {}
-        return {
-            partition: consumer.get_watermark_offsets(
-                TopicPartition(kafka.topic, partition), timeout=10
-            )[1]
-            for partition in metadata.partitions
-        }
+        while True:
+            try:
+                metadata = consumer.list_topics(kafka.topic, timeout=10).topics[kafka.topic]
+                if metadata.error is not None:
+                    raise KafkaException(metadata.error)
+                return {
+                    partition: consumer.get_watermark_offsets(
+                        TopicPartition(kafka.topic, partition), timeout=10
+                    )[1]
+                    for partition in metadata.partitions
+                }
+            except KafkaException as exc:
+                if time.monotonic() > deadline:
+                    raise
+                log.info("topic %s not ready yet (%s), retrying", kafka.topic, exc)
+                time.sleep(1)
     finally:
         consumer.close()
 
