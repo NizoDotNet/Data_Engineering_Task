@@ -39,6 +39,10 @@ def consumer_config(kafka: KafkaSettings, group_id: str | None = None) -> dict[s
         "auto.offset.reset": "earliest",
         "isolation.level": "read_committed",
         "partition.assignment.strategy": "range",
+        # A crashed consumer is noticed after 10 s instead of the default 45 s,
+        # so its partitions are reassigned (and the restart resumes) sooner.
+        "session.timeout.ms": 10_000,
+        "heartbeat.interval.ms": 3_000,
     }
 
 
