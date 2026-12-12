@@ -4,8 +4,8 @@ Individual Project 2 (Data Engineering).
 
 | | |
 |---|---|
-| **Full name** | _TODO: your full name_ |
-| **Student ID** | _TODO: your student ID_ (ID mod 3 = **1**) |
+| **Full name** | Nizami Mammadov |
+| **Student ID** | M2026200729 |
 | **Window size** | **60 seconds** (tumbling, per sensor) |
 | **Allowed lateness** | **30 seconds** (event time) |
 
