@@ -3,7 +3,6 @@ name: sensor-pipeline
 # Shared settings for the four Python services built from ./Dockerfile.
 x-app: &app
   build: .
-  image: sensor-pipeline:latest
   env_file: .env              # copy .env.example to .env first (git-ignored)
   environment: &app-env
     KAFKA_BOOTSTRAP_SERVERS: kafka:9092
